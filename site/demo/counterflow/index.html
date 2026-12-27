@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CounterFlow demo — Gyubin Lee</title>
-  <meta name="description" content="CounterFlow: A Two-Phase Inference-Time Sampling for Counterfactual Video Foley Generation. Audio-video examples, method overview, and abstract.">
+  <meta name="description" content="CounterFlow: A Two-Phase Inference-Time Sampling for Counterfactual Video Foley Generation. Why the task matters, why it is hard, how the method works, and audio-video examples.">
   <meta name="color-scheme" content="dark light">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="CounterFlow: A Two-Phase Inference-Time Sampling for Counterfactual Video Foley Generation">
-  <meta property="og:description" content="Audio-video examples, method overview, and abstract.">
+  <meta property="og:description" content="Why the task matters, why it is hard, how the method works, and audio-video examples.">
 
   <link rel="icon" type="image/svg+xml" href="../../assets/img/favicon.svg">
 
@@ -39,9 +39,10 @@
       <div class="demo-bar">
         <a class="home" href="../../">← Gyubin Lee</a>
         <nav aria-label="On this page">
-          <a href="#abstract">Abstract</a>
+          <a href="#why">Why</a>
+          <a href="#challenge">Challenge</a>
           <a href="#method">Method</a>
-          <a href="#examples">Examples</a>
+          <a href="#demo">Demo</a>
         </nav>
         <button class="theme-toggle" type="button" aria-label="Switch color mode" hidden>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
@@ -56,39 +57,141 @@
       <h1>CounterFlow: A Two-Phase Inference-Time Sampling for Counterfactual Video Foley Generation</h1>
       <p class="demo-authors"><strong>Gyubin Lee</strong>, Junwon Lee and Juhan Nam</p>
       <p class="demo-venue">CVPR 2026 Workshop on Sight and Sound <span class="presentation">Oral</span></p>
+      <p class="demo-lead">Change the sound of a video with a short text.</p>
       <ul class="pub-links" aria-label="Links for CounterFlow">
-        <li><a href="#examples">examples</a></li>
+        <li><a href="#demo">demo</a></li>
         <li><a href="https://arxiv.org/abs/2605.18916" target="_blank" rel="noopener" aria-label="paper — CounterFlow">paper</a></li>
         <li><a href="https://github.com/Gyubin-Lee/CounterFlow" target="_blank" rel="noopener" aria-label="code — CounterFlow">code</a></li>
       </ul>
     </header>
 
     <main id="main-content">
-      <section id="abstract" aria-labelledby="abstract-heading">
-        <h2 id="abstract-heading">Abstract</h2>
-        <p class="prose">We investigate counterfactual Video Foley generation, which requires generating audio temporally anchored to a silent video while adopting a sound source identity that contradicts the visual evidence. Existing Video&amp;Text-to-Audio (VT2A) models struggle with this, often remaining anchored to the visually implied sound source when video and text contents disagree. We present CounterFlow, an inference-time two-phase sampling scheme for pretrained flow-matching VT2A models. Phase 1 builds a video-derived temporal structure while suppressing the visually implied source; Phase 2 drops video conditioning to focus entirely on shaping audio timbre toward the target prompt. CounterFlow substantially improves counterfactual Video Foley generation compared to naive negative prompting and state-of-the-art baselines. To evaluate replacement quality, we propose a metric leveraging a text-audio co-embedding space to measure both target-prompt evidence and residual visually implied source leakage.</p>
-      </section>
-
-      <section id="method" aria-labelledby="method-heading">
-        <h2 id="method-heading">Method</h2>
-        <figure class="method-figure">
-          <a href="method.webp" target="_blank" rel="noopener" aria-label="Open the method figure in a new tab">
-            <img src="method.webp" width="2400" height="805" loading="lazy" alt="The sampling process has two phases. Phase 1 uses the video, the target text, and the source text to shape the temporal structure. Phase 2 uses only the target text and the source text to refine the sound identity. The figure starts from an initial latent and ends with the output audio.">
-          </a>
-          <figcaption>CounterFlow steers the sampling trajectory of a pretrained VT2A backbone at inference time without additional training. Phase 1 establishes a video-aligned temporal structure through decomposed guidance, while Phase 2 removes video conditioning and employs negative text prompting to refine the counterfactual sound identity within the established structure.</figcaption>
+      <section id="why" class="story" aria-labelledby="why-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="why-heading">Why do we need this?</h2>
+            <p class="claim">Sometimes the motion is right, but the sound must change.</p>
+          </div>
+          <div class="prose">
+            <p>Sound designers for film and games often replace a sound and leave the video as it is. For example, a designer wants a coyote with the voice of a cow. The cow must sound at each howl. The coyote must be gone.</p>
+            <p>With CounterFlow, you write the sound that you want. <strong>Press a pad to give the coyote a new voice.</strong></p>
+          </div>
+        </div>
+        <figure class="listen-figure">
+          <div class="listen" data-bench="why">
+            <video controls preload="none" poster="media/story/coyote.jpg" src="media/story/coyote-cow.mp4"></video>
+          </div>
+          <figcaption>The coyote howls twice. The shaded parts show when it howls in the original recording. The four new voices are results of CounterFlow on the generator MMAudio. All four sound at both howls. The elephant and the train whistle continue after the second howl.</figcaption>
         </figure>
       </section>
 
-      <section id="examples" aria-labelledby="examples-heading">
-        <h2 id="examples-heading">Examples</h2>
-        <noscript><p>Turn on JavaScript to play the examples.</p></noscript>
-        <div id="examples-ui" hidden>
-          <div class="examples-bar">
-            <p class="section-note">All clips of one example use the same silent video and the same target prompt. Use headphones. Playing one clip pauses the others.</p>
-            <label class="loop-switch"><input id="loop" type="checkbox"> Loop playback</label>
+      <section id="challenge" class="story" aria-labelledby="challenge-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="challenge-heading">Why is it hard?</h2>
+            <p class="claim">The generator trusts the picture more than your words.</p>
+            <div class="prose">
+              <p>We gave a generator this video of a dog and the text “goat bleating”. The result is still a dog. Generators learn from videos with their original sound. So a picture of a dog brings the sound of a dog with it. When the picture and the text disagree, the picture often wins.</p>
+              <p>The simple fix is to remove the video. But then the generator does not know when the dog barks. <strong>We need the timing of the video without its sound.</strong></p>
+            </div>
           </div>
-          <div id="example-list"></div>
+          <table class="signals">
+            <caption>We want one answer from each input.</caption>
+            <thead>
+              <tr><td></td><th scope="col">When?</th><th scope="col">What?</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">The video</th><td class="is-right">when the dog barks</td><td class="is-wrong">a dog</td></tr>
+              <tr><th scope="row">The text</th><td class="is-empty">does not say</td><td class="is-right">a goat</td></tr>
+            </tbody>
+          </table>
         </div>
+        <figure class="listen-figure">
+          <div class="listen" data-bench="hard">
+            <video controls preload="none" poster="media/story/dog.jpg" src="media/story/dog-goat-default.mp4"></video>
+          </div>
+          <figcaption>The text asks for “goat bleating”. The shaded parts show when the dog barks in the original recording. The default model is the generator MMAudio with the video and the text, without our method.</figcaption>
+        </figure>
+      </section>
+
+      <section id="method" class="story" aria-labelledby="method-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="method-heading">How did we solve it?</h2>
+            <p class="claim">Use the video for the timing. Then turn it off.</p>
+          </div>
+          <div class="prose">
+            <p>A generator builds a sound from noise in 25 small steps. The early steps set the rough timing. The later steps set the character of the sound. So CounterFlow splits the steps into two phases. It needs no new training.</p>
+          </div>
+        </div>
+        <figure class="phases-figure">
+          <div class="phases">
+            <div class="ph-row" aria-hidden="true"><span class="ph-name">Video</span><span class="ph-cells ph-cells--video"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ph-cells ph-cells--off"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+            <div class="ph-row" aria-hidden="true"><span class="ph-name">Text</span><span class="ph-cells ph-cells--text"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="ph-cells ph-cells--text"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+            <div class="ph-row ph-notes"><span class="ph-name"></span>
+              <p><strong>Phase 1: steps 1 to 17</strong> The video is on and sets the timing. The text already pushes toward the goat and away from the dog.</p>
+              <p><strong>Phase 2: steps 18 to 25</strong> The video is off, so it cannot pull the sound back to the dog. Text alone keeps pushing toward the goat and away from the dog.</p>
+            </div>
+          </div>
+        </figure>
+        <p class="listen-cue">Now listen to the same dog again.</p>
+        <figure class="listen-figure">
+          <div class="listen" data-bench="solved">
+            <video controls preload="none" poster="media/story/dog.jpg" src="media/story/dog-goat-counterflow.mp4"></video>
+          </div>
+          <figcaption>Same video, same text, and same generator as above. The goat calls when the dog barks. Its first call is quiet.</figcaption>
+        </figure>
+        <div class="outcome">
+          <div class="prose">
+            <h3>Does it work on more videos?</h3>
+            <p>We tested 4,961 pairs of a video and a text. The new sound scored higher than the old sound more often with CounterFlow than with CAFA, a system that needs training. CAFA kept the timing better.</p>
+            <table class="results">
+              <thead><tr><td></td><th scope="col">CounterFlow</th><th scope="col">CAFA</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">The new sound scores higher than the old sound <span>higher is better</span></th><td><strong>92.0%</strong></td><td>82.6%</td></tr>
+                <tr><th scope="row">Estimated timing offset in seconds (DeSync) <span>lower is better</span></th><td>0.670</td><td><strong>0.589</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="prose">
+            <h3>What is still hard?</h3>
+            <p>The switch is a trade-off. An early switch replaces the old sound better. A late switch keeps the timing better.</p>
+            <p>After the switch, the generator does not see the video. Some sounds start at the wrong time, merge, or continue too long.</p>
+            <p>So our next method does not turn the video off. <a class="next-link" href="../tap-foley/">See TAP-Foley</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="demo" class="story" aria-labelledby="demo-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="demo-heading">Demo</h2>
+            <p class="claim">Six videos. CounterFlow and three other methods.</p>
+          </div>
+          <div class="prose">
+            <p>Choose a video. Then compare CounterFlow with the negative prompt: both use the generator MMAudio. Listen for two things:</p>
+            <ol class="listen-for">
+              <li>Is the old sound gone?</li>
+              <li>Does the new sound start when you see the action?</li>
+            </ol>
+          </div>
+        </div>
+        <div class="gallery-bar">
+          <p class="section-note">These six examples are selected. Use headphones. Press a name to change the sound at the same moment. Press a waveform to jump to that time.</p>
+          <label id="loop-switch" class="loop-switch" hidden><input id="loop" type="checkbox"> Loop playback</label>
+        </div>
+        <div id="gallery">
+          <div class="listen">
+            <video controls preload="none" poster="media/hammer-5/poster.jpg" src="media/hammer-5/counterflow.mp4"></video>
+          </div>
+          <p class="section-note">This is one example: a hammer with the text “glass shattering”, made by CounterFlow. Turn on JavaScript to compare all examples.</p>
+        </div>
+        <dl class="key">
+          <div><dt>Negative prompt</dt><dd>The generator gets the old sound as “do not make this”. The video stays on.</dd></div>
+          <div><dt>MMAudio</dt><dd>A generator that makes sound from a video and a text.</dd></div>
+          <div><dt>CAFA</dt><dd>A trained system that adds video timing to a text-to-audio model.</dd></div>
+          <div><dt>ReWaS</dt><dd>A trained system that uses the video to control a text-to-audio model. Its clips are about 5 seconds long.</dd></div>
+        </dl>
       </section>
     </main>
 
@@ -99,34 +202,28 @@
   </div>
 
   <script id="demo-data" type="application/json">
-{
-  "methods": [
-    {"id": "counterflow", "name": "CounterFlow", "ours": true},
-    {"id": "cafa", "name": "CAFA"},
-    {"id": "rewas", "name": "ReWaS"},
-    {"id": "mmaudio-negative", "name": "MMAudio", "detail": "Negative source prompt"}
-  ],
-  "groups": [
-    {
-      "name": "Foley",
-      "examples": [
-        {"id": "cat-2", "source": "cat meowing", "target": "horse neighing"},
-        {"id": "dog-3", "source": "dog barking", "target": "bear growling"},
-        {"id": "gunshot-2", "source": "gunshot sound", "target": "cannon firing"},
-        {"id": "hammer-5", "source": "hammer hitting", "target": "glass shattering"}
-      ]
-    },
-    {
-      "name": "Music",
-      "examples": [
-        {"id": "acoustic-guitar-2", "source": "acoustic guitar playing", "target": "flute playing"},
-        {"id": "drum-1", "source": "drum beating", "target": "piano playing"}
-      ]
-    }
-  ]
-}
+{"benches":{"why":{"layout":"pads","poster":"media/story/coyote.jpg","picture":"A coyote howls in a green field","event":"howl","bands":[[1.15,2.27],[4.8,6.45]],"takes":[{"name":"Original","clip":"story/coyote-original","kind":"original","wave":"IHHHGHGHGGGGGGGGGGGGGGHSlw/x080wyxvuxpppsorbMMJHHHHHHHHGGHHGGGGGHGGGGGHGGGGGHGGFFGGGGFGGGGGGGGGGb1iVNU0wlY39m47w0yty2y20uvaSTWrdPKJHHGHHIIIKRVVWSSRRQQNMKLMLKKJJ"},
+{"name":"Cow","clip":"story/coyote-cow","kind":"ours","first":true,"wave":"FEEEEFFFFGEFEFFEDEEDFEGIMNOYq1376196/89+88xhRJHFEFEDDEDEDEEEEEEEEEEDEEEEEEEEEEEFFEFEEFFFFFGHIJLLJKJKKNPSWWWXaaceiihfefdcdfggfhihfbVKGEEEDDDDDDDDDFEDDEEEEDDDDDDD"},
+{"name":"Elephant","clip":"story/coyote-elephant","kind":"ours","wave":"GFFFFGGGIHFFFFFFEFFFFFGGtxvtkcgnooqsrx/yxprtfWSNJIHGGHGGGGGGHHGGGGJGGHJKJIJKKLMNPNNONPOOOOPQ4t93jbNNf3zzstwqtonnrpnly0vkrfjkZUYfgbVVQPPPPOONMMLKJIGFFFFFFEEEEEEE"},
+{"name":"Train whistle","clip":"story/coyote-train","kind":"ours","wave":"IHHHGIMHHHFGFHGFFGGFGFQafgopwtvzz00t26/1vz90RQPPNTROMMNMKKJKKKOMIIIIJILPJIIKJJKNPMKKJKKLLKNPNm4xoeSfw3xsv2zyzxu0z04qw0yyrmxu2yzty02rjigfbWYVXTWXZXYXabceXOOPMNJG"},
+{"name":"Cat","clip":"story/coyote-cat","kind":"ours","wave":"JHHHHIMHIJHIHLJHHIHGHHKKRUYdjgaZWTVRSSSOPOTpOKKHIHIGGIIIKJIJIIKIHIIGHIILJIIIKJLMNLKJJKJJJIIJHHdWNKIILQov5/5wvvodVTTQOOOQNOVTOLRMebPLIHIGGFHGHHIIHIGGGGGGGFFFFFFF"}]},"hard":{"layout":"lanes","poster":"media/story/dog.jpg","picture":"A dog on the floor barks","event":"bark","bands":[[0,0.78],[1.35,2.98],[3.2,4.03],[4.9,7.9]],"takes":[{"name":"Original recording","clip":"story/dog-original","kind":"original","wave":"TUXsjeoRMJPoodXLFECBBBBBBBBYqfarpfkpgdaWabhZgiompkiUVNLQNNNMIJHIPPUXmYTaOLVmzqfRNDCBBBBBBBBBBDEDFJy3nhkqujhpvqtwpqmuuqrmjrkeeet85qleXZj+/1rhdby83mhZVbw9zhdRSRIH"},
+{"name":"Default model","clip":"story/dog-goat-default","first":true,"detail":"The text asks for a goat","checks":[{"ok":false,"text":"Wrong sound: dog"},
+{"ok":true,"text":"Right time"}],"wave":"JdqLDCCCGFv8tkNGDCBBBBBBCBCG/ywiMO922vdRNMHGDCCBDPVFCBBBBBBBCCCCCCCn5wqRJEM71rgKFDCBBBBBBBBBBBCCBgzqrdTx/2jQNJHGFEDCBBKTNDCBCK+yxkPHDDt50sWIFh60rRHDCL51wZJFCCBD"}]},"solved":{"layout":"lanes","poster":"media/story/dog.jpg","picture":"A dog on the floor barks","event":"bark","bands":[[0,0.78],[1.35,2.98],[3.2,4.03],[4.9,7.9]],"takes":[{"name":"Original recording","clip":"story/dog-original","kind":"original","wave":"TUXsjeoRMJPoodXLFECBBBBBBBBYqfarpfkpgdaWabhZgiompkiUVNLQNNNMIJHIPPUXmYTaOLVmzqfRNDCBBBBBBBBBBDEDFJy3nhkqujhpvqtwpqmuuqrmjrkeeet85qleXZj+/1rhdby83mhZVbw9zhdRSRIH"},
+{"name":"Default model","clip":"story/dog-goat-default","checks":[{"ok":false,"text":"Wrong sound: dog"},
+{"ok":true,"text":"Right time"}],"wave":"JdqLDCCCGFv8tkNGDCBBBBBBCBCG/ywiMO922vdRNMHGDCCBDPVFCBBBBBBBCCCCCCCn5wqRJEM71rgKFDCBBBBBBBBBBBCCBgzqrdTx/2jQNJHGFEDCBBKTNDCBCK+yxkPHDDt50sWIFh60rRHDCL51wZJFCCBD"},
+{"name":"CounterFlow","clip":"story/dog-goat-counterflow","kind":"ours","ours":true,"first":true,"checks":[{"ok":true,"text":"Right sound: goat"},
+{"ok":true,"text":"Right time, with a quiet first call"}],"wave":"ZXVSNMKIIJJNNPLECCCCCCDDDDERjLl6UXuhh2/jmZnaDCFDFRchcTFDEFFGHHEDCCEOXJl4jUUrcsjVLEDCCCCCCCCCCCHGGXehmnjwjomieabacbVHEFIOJKLNNRbQfuXURUdvnpqVZfmtjlSOONjsXMHFDCBD"}]}},"gallery":{"more":"Show CAFA and ReWaS","less":"Hide CAFA and ReWaS","notes":"right","methods":[{"id":"mmaudio-negative","name":"Negative prompt","group":"MMAudio"},
+{"id":"counterflow","name":"CounterFlow","group":"MMAudio","kind":"ours","ours":true,"first":true},
+{"id":"cafa","name":"CAFA","group":"Trained systems","more":true},
+{"id":"rewas","name":"ReWaS","group":"Trained systems","detail":"5 seconds of sound","length":5,"more":true}],"examples":[{"id":"hammer-5","old":"Hammer","new":"breaking glass","source":"Hammer hitting","target":"glass shattering","picture":"A blacksmith hits hot metal with a hammer","listen":"breaking glass at each hit of the hammer.","waves":{"mmaudio-negative":"FDCCm2ycSPHGFKGDCCCCCCCCDEHHDCCO/vyxfpaURVSTKFDCCCCCCC7608ocwfTMIFFFDDDCCDCC92ztueZSONIFEDDDCCDCB39xmgbchXMJSSLIIMPQLJMHFEEEEEGGFIFjYRNHDDFDCCCHEUSUffgVKFDDDCCC","counterflow":"DCDDDtshUMGHMLFEDDCCDDDDDFHFDDDuwpvqrusiijbcMEFEDDDDCe6vywjs0shaQKJGEEEDDDCp3vxtrqnjdZPMJHGFCCDCR/wiaZbefULLULIFIRSSPSNINHIGHGKIRMXdQPWLHJLJFDJLEVNNaOZMEDGHDCCC","cafa":"BBi7mUgKEDECDDCCCBBBDCBBBBBBBBBB50axycMHEDCCCBCCBBBBBB+tVysSJGEEDDCCCCBBBBBC/s0qNGDCCBBBBBBBBBBBB1qb6wTKHGFFEEDDDCCCCBBBBBBCBBBBBBBBBBBBCCCCCCCCBCCCBCBCCCDCDIGA","rewas":"aUWXgjfYdUSgUQUXSTWXYOSQesk/uctpklifm2yhdddWMIkyuRNPgkkeeiieciVbfWVelhorfdgeRjt0xnalpdZagjfXWXoylcap"}},
+{"id":"drum-1","old":"Drum","new":"piano","source":"Drum beating","target":"piano playing","picture":"A foot plays a bass drum with a pedal","listen":"a piano note at each hit of the drum.","waves":{"mmaudio-negative":"idXTQOMLIGGFFEFEEDDDCDDCCCDDCCCBJLv88zqdXUOLJIHGFFFEEEDDDCDFGFFaSvxph/+yg99zqkZVQNMJHHGGFEEDDDCCCCDCCCCCBBBBBBBBGK8/0kkXSMMKIHGFEDDDDDCCCBCBCCCCBFGi85wmhXOLKGFF","counterflow":"rgYVPOMMJKIHGHGFEEEEEEEEEEEEEDDEDE+/ynjcWTSSQONLKKLMMMNNLKJJJPowm7oppwpwothZWTRRQPONMLKIHHFFFFEFFFFEEEEEEEEDDDDDg727xohcZWXVVUSRQRRQQOOMLKKJIHIIHIHa6yneYTSOLLLK","cafa":"IHFFEEEEDDDDDDDDDDCDCCCCCCCCCCCCKLI5+saTNMJJJHHGFFFEEDDDCCCCDEHHe4uZRNPSZ/3fUPNLLJJHHGEFFFEEDEDDDDDDDDCCCCBBBBBBEi4xaQNLJIHGEEEEEEDDDEEEDDDDDDCDEEEEx6pWQNLLJIHG","rewas":"MCCFECBaFBBBBBBBBBBBEDBEIKK3pg7/3qoV1iDheGCDCBBNQEFCBBNBBCJEJQUYXWhqifbljhbdXOScWCFpzlhomtnertKffdeV"}},
+{"id":"acoustic-guitar-2","old":"Guitar","new":"flute","source":"Acoustic guitar playing","target":"flute playing","picture":"Two hands play an acoustic guitar","listen":"a flute, and no guitar strings.","waves":{"mmaudio-negative":"XmijXTcheVYSokgOdVhUeblWTVfcggRaTojj0qtkcclkgdonmgfvu0ev/96kgefoUUSiaeUqecTeqkjXnnqThggWcypn5edklhYaPaXfXmnnmbYXonkWbPmheUZaeqmjTeQqmnhVJXTONh1mecVcjbWelbSphdap","counterflow":"zywzgIOMWuNIklJLbPkOpZrYMKPLOKNSVY0yqut0bpwtve/upNtn1dbmrvdefQWUYXbWMhSpU1X5qbhcaZTOYiXHlQlN5TbMkbsPiXgSPnSbheTVcLMMcMZReGURbSTXQiXomfTLHHFBLniljmhnqZbvjdVxXiXV","cafa":"RcvpeMgtniTfuqgPerneNpzqjScfYSXtueOpupcKcrofUfupmWarokYrwokjmfifZYqmXKnwlSIjvqaJmtpaTvpjUbzrgZRlqoeYTOGEFifcTOHGwnaQLIfibTNJFplaQJGlneVNGEDDDZ3/0neVVefadicefghp","rewas":"nVVT873yqkawnhimjvgwqrskxzwyqopj6ztbs+ynXkkihW4/5mlcstz0pc50qs2yjespkxwwppnv4yxtkxty3qtrz1ytspyt8/3u"}},
+{"id":"cat-2","old":"Cat","new":"horse","source":"Cat meowing","target":"horse neighing","picture":"A grey cat meows","listen":"a horse each time the cat opens its mouth.","waves":{"mmaudio-negative":"CCCCCCDCCCCDCCCBBBBCGbuvorqpsppzupppo3tyvtmlUGDCCBBBBBBBBBDSqhokmmoootr37pmmrsrqrjfRGCCCBBBBBIQahpnghsovqz14nmkmnk2wojcRGDCCFGVfoy64567/120sqkgro0rklcZMECBBBBBB","counterflow":"HGGGGHKGEEEEEEEDDDEJLObWngop3jywiomkkmniikkREEDDDDDDDDDDDFHKPXccdphrvgxningjljmgpqZMDDDDDDDDDDDDDDDDDGgkXdcfplt16y/hXmcUJJIGOFNPQXjonwq4nuvjompnhgbcnbhqaIDDDDDD","cafa":"GGIGGGGGGIIGHHHJJKIIKrvz7u00351zyUFFGGIIHHHGHGHHHHHGHFGGFm0vyw1/9v32vXGGGGGHHIHGGGFGGGGHGGFFFGGGGGGGHGGGJJGKIHHIJKGHIIJHHJGIJMkzsw6+346942tIEEEFFFFFFFFFFFGFFGFF","rewas":"CBBBCDCFEBBBCEDFCCLOmNCSQJGCDHFBDHFFGGFGKFGHMLRCGCCCBCDGMEDIDML5/RNMNPQMLLMHCBIJNNPSUSPUMTOJVMMMEDoU"}},
+{"id":"dog-3","old":"Dog","new":"bear","source":"Dog barking","target":"bear growling","picture":"A small white dog barks in a room","listen":"a bear when the dog barks.","note":"CounterFlow joins the barks into two long growls. The timing is not exact.","waves":{"mmaudio-negative":"AAADCCCCCCCCCEDDDCCCDCCCCCCCCCCCCCCCCCWw/84zdRPNHIHGDDCCCCDNw45pcOIFEDDNHEDCCCCCCCCCCCCDCCCCCCCCCCCCCPj588882qfTKepmXNIFEDCCCCJRj78/5y1ykhgaRKGIGEDCFOdfSJFEEDCC","counterflow":"AADEEEJGFGGIJKHEEEDDDEEEEEGGGGHJJGHHPe/26wxqdbdXXWYVTVTSQTUdjaUUROMKJIKJFDEEEEEEEEEEEEEEEEEEEEDEEFGGGgwxyzsmongkhquqfddXWSURSQcekwssaZdYcccWVPTUSSONPPPOIEEFEEDD","cafa":"AAAAAAAAAAACDDDDDEDEDCCCCCCCCCCCCCCCBGc988zttoppsnibcTQJEDEf765874xvoknjKFEFFEDCCCCCCCCCCCCCCCCCCCCCCEi485s5yswuztqopjjgZcWSKFEEGw/+5zronijddeZbXUPHFFFDDEFDCDCA","rewas":"EDDEEHKFGIONMJDDDDDEFFKJJHHGGLFFLcdp00x5zqz5529/69/vtqqvvtqonlopokhllYjnNHGFFHLMKGFFLJKFEFFORKFLFEWV"}},
+{"id":"gunshot-2","old":"Gunshot","new":"cannon","source":"Gunshot","target":"cannon firing","picture":"A person fires a rifle in the desert","listen":"a deep cannon at each shot.","waves":{"mmaudio-negative":"JIHHGFFFFGEEEEEDDDDDFEEDEEEEEDDHHDCCC/722uppYPKIHHGGFt/4342uraRMJIHGGFE+2xxztip52vv0wls40yyxpiUOLJIHGFFFGFEEEEEEDDEFDDDGDEFDGEJFj+530221rkeRLJIIHHGFFFFFEEDEEDDD","counterflow":"MIHHFGNIGHGIHKIGFFFEFGIFFFJJHGKOKFFHm/683344uriWRSMKf4015743wpkbSPRMJIr7142zqjz12100suy25yzytqeZTTMKHIIKKJGGIHGGGIjTIHIKHHJJNJPI33341162wwrmcUVRMPJJRceUJFHGFGFF","cafa":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCo/ncMNIFDDCCCCCCCC4zhOMLGEDDCCCCCCCv4jSMNHFzudOMLGEx3iPLLGEDDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC41kQOMGEDCCCCCCCCCCCCCCCCCCCCCC","rewas":"CBEBBBBBBBBCBCCCBGBBBBBBBBCCBBOQGIKZZkVCGBCBBBBBBBBCLCtvbCgeLEDCBBBBBBClyLvuhSL/doZsptyaOkmuzobMUCWJ"}}]}}
   </script>
   <script src="../../assets/js/theme.js" defer></script>
+  <script src="../../assets/js/listen.js" defer></script>
   <script src="../../assets/js/demo.js" defer></script>
 </body>
 </html>

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TAP-Foley demo — Gyubin Lee</title>
-  <meta name="description" content="TAP-Foley: Inference-Time Target-Anchored Projection for Counterfactual Video Foley Generation. Audio-video examples, method overview, and abstract.">
+  <meta name="description" content="TAP-Foley: Inference-Time Target-Anchored Projection for Counterfactual Video Foley Generation. Change the sound of a video and keep the video on to guide the timing. Why it is needed, why it is hard, how it works, and examples with sound.">
   <meta name="color-scheme" content="dark light">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="TAP-Foley: Inference-Time Target-Anchored Projection for Counterfactual Video Foley Generation">
-  <meta property="og:description" content="Audio-video examples, method overview, and abstract.">
+  <meta property="og:description" content="Change the sound of a video and keep the video on to guide the timing. Why it is needed, why it is hard, how it works, and examples with sound.">
 
   <link rel="icon" type="image/svg+xml" href="../../assets/img/favicon.svg">
 
@@ -39,9 +39,10 @@
       <div class="demo-bar">
         <a class="home" href="../../">← Gyubin Lee</a>
         <nav aria-label="On this page">
-          <a href="#abstract">Abstract</a>
+          <a href="#why">Why</a>
+          <a href="#challenge">Challenge</a>
           <a href="#method">Method</a>
-          <a href="#examples">Examples</a>
+          <a href="#demo">Demo</a>
         </nav>
         <button class="theme-toggle" type="button" aria-label="Switch color mode" hidden>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
@@ -56,38 +57,144 @@
       <h1>TAP-Foley: Inference-Time Target-Anchored Projection for Counterfactual Video Foley Generation</h1>
       <p class="demo-authors"><strong>Gyubin Lee</strong>, Junwon Lee, Dabin Kim and Juhan Nam</p>
       <p class="demo-venue">International Conference on Learning Representations (ICLR), 2027</p>
-      <p class="demo-lead">Change the sound identity. Preserve the timing.</p>
+      <p class="demo-lead">Change the sound of a video. Keep the video on to guide the timing.</p>
       <ul class="pub-links" aria-label="Links for TAP-Foley">
-        <li><a href="#examples">examples</a></li>
+        <li><a href="#demo">demo</a></li>
+        <li><span class="link-soon">paper: coming soon</span></li>
       </ul>
     </header>
 
     <main id="main-content">
-      <section id="abstract" aria-labelledby="abstract-heading">
-        <h2 id="abstract-heading">Abstract</h2>
-        <p class="prose">Counterfactual Video Foley Generation replaces the source sound identity that a silent video implies with the target sound identity that a text prompt describes, while preserving the timing of visible events. Video-text-to-audio (VT2A) models struggle with this task because video conditioning carries not only the timing but also the source identity, which conflicts with the target prompt. Existing training-based methods suppress the source identity by adding a visual adapter or by training on video–text conflicts, yet it remains partially audible. Inference-time guidance methods suppress it more fully, by negative source prompting with a fixed weight or by dropping video conditioning at an intermediate step, yet both degrade temporal alignment. We propose TAP-Foley, an inference-time guidance method that adaptively suppresses the source identity while retaining video conditioning throughout generation. At each step, it measures how strongly the video steers the prediction toward the source identity beyond what the target prompt alone would produce. It removes this excess along a single source–target axis with a scaled closed-form projection onto a target-anchored constraint, so the conflict between the two modalities is mitigated without dropping either. To reliably evaluate sound identity replacement and temporal alignment, we introduce VGGSound-Counterfactual, a benchmark for Counterfactual Video Foley Generation. Comprehensive experiments show that TAP-Foley achieves a more favorable trade-off between sound identity replacement and temporal alignment than the evaluated configurations of prior methods.</p>
-      </section>
-
-      <section id="method" aria-labelledby="method-heading">
-        <h2 id="method-heading">Method</h2>
-        <figure class="method-figure">
-          <a href="method.webp" target="_blank" rel="noopener" aria-label="Open the method figure in a new tab">
-            <img src="method.webp" width="2400" height="1183" loading="lazy" alt="TAP-Foley takes a silent video and conflicting source and target prompts. At each sampling step, a frozen VT2A backbone supplies guided velocities. Target-Anchored Projection removes excess source-directed steering while retaining video conditioning, then the native solver updates the audio latent.">
-          </a>
-          <figcaption>At each sampling step, TAP-Foley removes excess source-directed steering along the source–target axis, while retaining video conditioning.</figcaption>
+      <section id="why" class="story" aria-labelledby="why-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="why-heading">Why do we need this?</h2>
+            <p class="claim">The picture shows when a sound happens. You decide what it is.</p>
+          </div>
+          <div class="prose">
+            <p>Foley is the craft of making sound effects for film and games. Often the object on the screen is not the object that makes the sound. For example, two coconut shells can become a galloping horse.</p>
+            <p>Models that make sound from a video usually follow the picture: a dog gets a bark. With TAP-Foley, you write the sound that you want. <strong>Press a pad to give the puppy a new voice.</strong></p>
+          </div>
+        </div>
+        <figure class="listen-figure">
+          <div class="listen" data-bench="why">
+            <video controls preload="none" poster="media/puppy-duck/poster.jpg" src="media/puppy-duck/tap-mmaudio.mp4"></video>
+          </div>
+          <figcaption>The shaded parts show when the puppy barks in the original recording. The four new voices are results of TAP-Foley on the generator MMAudio. They start with the barks. The duck and the chicken add one call after the last bark. The sheep holds its calls longer, also into the pauses between the barks.</figcaption>
         </figure>
       </section>
 
-      <section id="examples" aria-labelledby="examples-heading" class="two-rows">
-        <h2 id="examples-heading">Examples</h2>
-        <noscript><p>Turn on JavaScript to play the examples.</p></noscript>
-        <div id="examples-ui" hidden>
-          <div class="examples-bar">
-            <p class="section-note">Curated examples from our user study. All clips of one example use the same video and the same target prompt. Default CFG uses the video and the target prompt. Use headphones. Playing one clip pauses the others.</p>
-            <label class="loop-switch"><input id="loop" type="checkbox"> Loop playback</label>
+      <section id="challenge" class="story" aria-labelledby="challenge-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="challenge-heading">Why is it hard?</h2>
+            <p class="claim">The video says two things at once: when, and what.</p>
+            <div class="prose">
+              <p>Generators learn from videos with their original sound. So a video tells them when a sound happens, and also what makes it. Here the video shows a rooster, but the text asks for a cow.</p>
+              <p>The two obvious answers fail. If the video stays on, the rooster often stays in the sound. If we turn the video off partway, as in our earlier method <a class="inline" href="../counterflow/">CounterFlow</a>, the timing can slip. <strong>Listen to both failures.</strong></p>
+            </div>
           </div>
-          <div id="example-list"></div>
+          <table class="signals">
+            <caption>We want one answer from each input.</caption>
+            <thead>
+              <tr><td></td><th scope="col">When?</th><th scope="col">What?</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">The video</th><td class="is-right">when the rooster crows</td><td class="is-wrong">a rooster</td></tr>
+              <tr><th scope="row">The text</th><td class="is-empty">does not say</td><td class="is-right">a cow</td></tr>
+            </tbody>
+          </table>
         </div>
+        <figure class="listen-figure">
+          <div class="listen" data-bench="hard">
+            <video controls preload="none" poster="media/story/rooster.jpg" src="media/story/rooster-cow-default.mp4"></video>
+          </div>
+          <figcaption>The text asks for “cattle mooing”. The shaded part shows when the rooster crows in the original recording. The default model uses the video and the text without our method. Both results come from the generator MMAudio.</figcaption>
+        </figure>
+      </section>
+
+      <section id="method" class="story" aria-labelledby="method-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="method-heading">How did we solve it?</h2>
+            <p class="claim">Keep the video on. Push back against its pull toward the rooster.</p>
+          </div>
+          <div class="prose">
+            <p>A generator builds a sound from noise in small steps. At each step, it predicts how the sound must change. TAP-Foley corrects this prediction in three moves.</p>
+          </div>
+        </div>
+        <div class="method-grid">
+          <ol class="steps">
+            <li><strong>Find the direction.</strong> <p>The generator makes two predictions from text only: “cattle mooing” and “chicken crowing”. The difference between them is the direction from the cow to the rooster.</p></li>
+            <li><strong>Measure the pull.</strong> <p>Start at the prediction from “cattle mooing” only. The generator also makes a prediction using the video and “cattle mooing” together. We measure how far it moved along the arrow, toward the rooster.</p></li>
+            <li><strong>Push back.</strong> <p>We push the prediction back along the same direction. The push is as large as the pull, plus a small fixed margin. If the prediction is already far enough on the cow side, we do not push.</p></li>
+          </ol>
+          <figure class="projection-figure">
+            <div id="projection" class="plane" data-step="3" role="img" aria-label="One step of TAP-Foley. The horizontal direction goes from cow to rooster. A dashed line marks the prediction from the text “cattle mooing” only. With the video, the prediction moves toward the rooster. TAP-Foley moves it back to a point slightly on the cow side of the line.">
+              <span class="pl-half"></span>
+              <span class="pl-side pl-side--new">← cow</span><span class="pl-side pl-side--old">rooster →</span>
+              <span class="pl-line"></span>
+              <span class="pl-dir"><i>direction</i></span>
+              <span class="pl-dot pl-anchor"><b>“cattle mooing” only</b></span>
+              <span class="pl-dot pl-source"><b>“chicken crowing” only</b></span>
+              <span class="pl-pull"><i>pull</i></span>
+              <span class="pl-fix"></span>
+              <span class="pl-dot pl-video"><b>with the video</b></span>
+              <span class="pl-dot pl-result"><b>TAP-Foley</b></span>
+            </div>
+            <div id="pull-control" hidden>
+              <label for="pull">Pull of the video toward the rooster</label>
+              <input id="pull" type="range" min="-40" max="100" value="90">
+              <p id="pull-state" role="status"></p>
+            </div>
+            <figcaption>One step, simplified to two dimensions. The correction moves the point only along the arrow, and other directions stay unchanged. But the arrow can carry timing too.</figcaption>
+          </figure>
+        </div>
+        <ul class="facts">
+          <li><strong>At every step.</strong> The video stays on from start to finish. The generator can always see when the rooster crows.</li>
+          <li><strong>No new training.</strong> The same correction works on three generators: MMAudio, Omni2Sound, and ControlFoley.</li>
+          <li><strong>One limit.</strong> The direction can also carry some timing information. So the correction can shift the timing, and TAP-Foley does not guarantee it.</li>
+        </ul>
+        <p class="listen-cue">Now listen to the same rooster again.</p>
+        <figure class="listen-figure">
+          <div class="listen" data-bench="solved">
+            <video controls preload="none" poster="media/story/rooster.jpg" src="media/story/rooster-cow-tap.mp4"></video>
+          </div>
+          <figcaption>Same video, same text, and same generator as above. With TAP-Foley, the cow starts more softly than the rooster. Its main call ends with the crow. A much quieter sound follows after 5 seconds.</figcaption>
+        </figure>
+      </section>
+
+      <section id="demo" class="story" aria-labelledby="demo-heading">
+        <div class="story-head">
+          <div>
+            <h2 id="demo-heading">Demo</h2>
+            <p class="claim">Seven videos. Three generators. With and without TAP-Foley.</p>
+          </div>
+          <div class="prose">
+            <p>Choose a video. Then compare the two lanes of one generator. Listen for two things:</p>
+            <ol class="listen-for">
+              <li>Is the old sound gone?</li>
+              <li>Does the new sound start when you see the action?</li>
+            </ol>
+          </div>
+        </div>
+        <div class="gallery-bar">
+          <p class="section-note">We selected these seven examples. They do not show the average result. Loud clips are turned down. Some original recordings are very quiet. Use headphones. Press a name to change the sound at the same moment. Press a waveform to jump to that time.</p>
+          <label id="loop-switch" class="loop-switch" hidden><input id="loop" type="checkbox"> Loop playback</label>
+        </div>
+        <div id="gallery">
+          <div class="listen">
+            <video controls preload="none" poster="media/puppy-duck/poster.jpg" src="media/puppy-duck/tap-controlfoley.mp4"></video>
+          </div>
+          <p class="section-note">This is one example: a barking puppy with the text “duck quacking”, made by ControlFoley with TAP-Foley. Turn on JavaScript to compare all examples.</p>
+        </div>
+        <dl class="key">
+          <div><dt>Default model</dt><dd>The generator with the video and the text, without our method.</dd></div>
+          <div><dt>MMAudio, Omni2Sound</dt><dd>Generators that make sound from a video and a text.</dd></div>
+          <div><dt>ControlFoley</dt><dd>A generator that its authors designed for a video and a text that disagree.</dd></div>
+          <div><dt>CounterFlow</dt><dd>Our earlier method. It turns the video off partway.</dd></div>
+          <div><dt>CAFA</dt><dd>A trained system that adds video timing to a text-to-audio model.</dd></div>
+        </dl>
       </section>
     </main>
 
@@ -98,34 +205,40 @@
   </div>
 
   <script id="demo-data" type="application/json">
-{
-  "methods": [
-    {"id": "input", "name": "Input video", "detail": "Silent", "silent": true},
-    {"id": "tap-mmaudio", "name": "TAP-Foley", "detail": "MMAudio", "ours": true},
-    {"id": "tap-omni2sound", "name": "TAP-Foley", "detail": "Omni2Sound", "ours": true},
-    {"id": "counterflow-mmaudio", "name": "CounterFlow", "detail": "MMAudio · Inference-time"},
-    {"id": "counterflow-omni2sound", "name": "CounterFlow", "detail": "Omni2Sound · Inference-time"},
-    {"id": "cafa", "name": "CAFA", "detail": "Training-based"},
-    {"id": "controlfoley", "name": "ControlFoley", "detail": "Training-based"},
-    {"id": "direct-mmaudio", "name": "Default CFG", "detail": "MMAudio"},
-    {"id": "direct-omni2sound", "name": "Default CFG", "detail": "Omni2Sound"}
-  ],
-  "groups": [
-    {
-      "examples": [
-        {"id": "15", "source": "cat hissing", "target": "sheep bleating"},
-        {"id": "13", "source": "playing didgeridoo", "target": "playing synthesizer"},
-        {"id": "07", "source": "opening or closing car electric windows", "target": "baby crying"},
-        {"id": "06", "source": "train whistling", "target": "elephant trumpeting"},
-        {"id": "09", "source": "tap dancing", "target": "playing table tennis"},
-        {"id": "14", "source": "air horn", "target": "dog barking"},
-        {"id": "01", "source": "chipmunk chirping", "target": "rope skipping"}
-      ]
-    }
-  ]
-}
+{"benches":{"why":{"layout":"pads","poster":"media/puppy-duck/poster.jpg","picture":"A puppy barks at the camera","event":"bark","bands":[[0.5,1.15],[2.88,3.25],[4.83,5.45],[6.62,6.95]],"takes":[{"name":"Original","clip":"puppy-duck/original","kind":"original","wave":"DCCCCCCCDFu81fZTU/4gZTOKGEDDDCCCCCCCDDEEEDEEFGGFGFEEEEEFFg99rcUNMJGEDCCCCCCCCCCCCCCCCDCCCDEDDCCCk63jaSO15lcSNJHEEEDDDEFGFDDGJKGFDEEEb87rdXPLHFDDDCCCDDFEDCCCCCCC"},
+{"name":"Duck","clip":"puppy-duck/tap-mmaudio","kind":"ours","first":true,"wave":"DDCDDDEDDDDDm23LEHrzxIEDDCDDDDDEDCCDDDDDDEEEDEEDDDDDCDDDDDX/4pFFhxzSEDDDDDDDEDEEEEEDDDDDDDDDCDDDDDdy3eGOs6vJFDEDDDDDCDDDDDDDEDGDDDEDEEb44tIEObqkGFDDDDDDDCDDDDCE"},
+{"name":"Chicken","clip":"story/puppy-chicken","kind":"ours","wave":"FEEEEFFEEEEEf3XCBQjhlEBBCCCDEEEEEEDEEEEEEEEEEEFEEFFEEFEEEEi/qDBDepfDBBCCCDDDEEEEFEFEEFFFEFFFEFFFFEklIBBUqpcDCCDDDEFFEFFFFFFFGFJFFFFGGGctiDCCXbmSEHEEFFGFFEFFEEEF"},
+{"name":"Mouse","clip":"story/puppy-mouse","kind":"ours","wave":"GFFFEFHFEFEEnkVFEQsmiEFEEEEEFFFGGEEGFFFEFGFFFFFFFGEEFFEFEEj4qGEW/dgGEEEEEEEEFEFFFFFEEFEEEFEEEEEEEK01jFFW1nGEEEEEEFFEEEFFEEEEJFNFEFIFFbyuticFEGOGEFEEEFGGEDFEEDDE"},
+{"name":"Sheep","clip":"story/puppy-sheep","kind":"ours","wave":"QMKMLLMLLLLKXdtfabmemcbQNMMMMMMNMLJLLNLLMMMNMNNMNMNLLMMNMNanuibcefulhefcTQQTUSRSRPRPOOQPOQNXXRfZQXmutyjar/851620zvunkfdQQOQSTSSRRUdZZmg6wmnoiYagWVOMLJKKKILSOKIL"}]},"hard":{"layout":"lanes","poster":"media/story/rooster.jpg","picture":"A rooster crows on green grass","event":"rooster crows","bands":[[1.25,4.03]],"takes":[{"name":"Original recording","clip":"story/rooster-original","kind":"original","wave":"CBBBBBBBBBCCBBBBBBBBBBBBBls02lJFl/5+55967732355221wwtvuttwvyzvwwwvwuroqsssrrskiiVCCCCCCCCCBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBCCBBBBBBBBBBBCBBBBBBBBBBBBBBBBBBBCCCCB"},
+{"name":"Video stays on","clip":"story/rooster-cow-default","first":true,"detail":"Default model","checks":[{"ok":false,"text":"Wrong sound: the rooster is still there, mixed with a cow"},
+{"ok":true,"text":"Right time"}],"wave":"FEEEEEHFFGEEEFFEEEEDEEHKSSWYXWbgZb615762128xoqprutvtstttuvsvvsvxwwyxz244542/86nUFFFEEFFEEFEFEEEFEEEFEEFEEFFFEEFFEFGFEFGFFEFEGFFGFFEFFEFEEEFFFFGFFFFEFEFFFEGHFGDE"},
+{"name":"Video off partway","clip":"story/rooster-cow-counterflow","detail":"CounterFlow","checks":[{"ok":true,"text":"Right sound: cow"},
+{"ok":false,"text":"Wrong time: the cow continues after the crow"}],"wave":"FEDEDELFDEDEEGFEDDDDDDFEGIMTasx1zu0v67//8uooLGGGGGGGFFFFFGGHHIIJJKLNTbfiibanpqlhLLKIFIHHFEEEDEFFEEEEDEGFHIIIJKLOQTZTRVXXVZcefbhefdntuq2nRJKINPRSTTVXejmjiebVUSOI"}]},"solved":{"layout":"lanes","poster":"media/story/rooster.jpg","picture":"A rooster crows on green grass","event":"rooster crows","bands":[[1.25,4.03]],"takes":[{"name":"Original recording","clip":"story/rooster-original","kind":"original","wave":"CBBBBBBBBBCCBBBBBBBBBBBBBls02lJFl/5+55967732355221wwtvuttwvyzvwwwvwuroqsssrrskiiVCCCCCCCCCBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBCCBBBBBBBBBBBCBBBBBBBBBBBBBBBBBBBCCCCB"},
+{"name":"Default model","clip":"story/rooster-cow-default","checks":[{"ok":false,"text":"Wrong sound: the rooster is still there, mixed with a cow"},
+{"ok":true,"text":"Right time"}],"wave":"FEEEEEHFFGEEEFFEEEEDEEHKSSWYXWbgZb615762128xoqprutvtstttuvsvvsvxwwyxz244542/86nUFFFEEFFEEFEFEEEFEEEFEEFEEFFFEEFFEFGFEFGFFEFEGFFGFFEFFEFEEEFFFFGFFFFEFEFFFEGHFGDE"},
+{"name":"CounterFlow","clip":"story/rooster-cow-counterflow","checks":[{"ok":true,"text":"Right sound: cow"},
+{"ok":false,"text":"Wrong time: the cow continues after the crow"}],"wave":"FEDEDELFDEDEEGFEDDDDDDFEGIMTasx1zu0v67//8uooLGGGGGGGFFFFFGGHHIIJJKLNTbfiibanpqlhLLKIFIHHFEEEDEFFEEEEDEGFHIIIJKLOQTZTRVXXVZcefbhefdntuq2nRJKINPRSTTVXejmjiebVUSOI"},
+{"name":"TAP-Foley","clip":"story/rooster-cow-tap","kind":"ours","ours":true,"first":true,"checks":[{"ok":true,"text":"Right sound: cow"},
+{"ok":true,"text":"Main call ends with the crow"}],"wave":"FDDEDEGEDFEEDEEEDDDDFHLNNOPQRRUUTVjmkopxsqlecgiikqrrrrqnqporvrssstwxz022314//pjeFEEEDEEDDDDDDDDEDEEEDEFFFGGGGHHIHIJIIIIIIIJJKJLKKKKKKKLJJHJIJJJIJKJJKKLKIGGFEEEE"}]}},"gallery":{"more":"Show CounterFlow and CAFA","less":"Hide CounterFlow and CAFA","methods":[{"id":"original","name":"Original recording","kind":"original"},
+{"id":"default-mmaudio","name":"Default model","group":"MMAudio"},
+{"id":"tap-mmaudio","name":"TAP-Foley","group":"MMAudio","kind":"ours","ours":true,"first":true},
+{"id":"default-omni2sound","name":"Default model","group":"Omni2Sound"},
+{"id":"tap-omni2sound","name":"TAP-Foley","group":"Omni2Sound","kind":"ours","ours":true},
+{"id":"default-controlfoley","name":"Default model","group":"ControlFoley"},
+{"id":"tap-controlfoley","name":"TAP-Foley","group":"ControlFoley","kind":"ours","ours":true},
+{"id":"counterflow-mmaudio","name":"CounterFlow","group":"Other methods","full":"CounterFlow on MMAudio","detail":"on MMAudio","more":true},
+{"id":"counterflow-omni2sound","name":"CounterFlow","group":"Other methods","full":"CounterFlow on Omni2Sound","detail":"on Omni2Sound","more":true},
+{"id":"cafa","name":"CAFA","group":"Other methods","full":"CAFA, trained system","detail":"trained system","more":true}],"examples":[{"id":"puppy-duck","old":"Puppy","new":"duck","source":"Puppy barking","target":"duck quacking","picture":"A puppy barks at the camera","event":"bark","bands":[[0.5,1.15],[2.88,3.25],[4.83,5.45],[6.62,6.95]],"listen":"a quack at each bark.","note":"The default models keep the bark. On Omni2Sound, some of the bark remains with TAP-Foley.","waves":{"original":"DCCCCCCCDFu81fZTU/4gZTOKGEDDDCCCCCCCDDEEEDEEFGGFGFEEEEEFFg99rcUNMJGEDCCCCCCCCCCCCCCCCDCCCDEDDCCCk63jaSO15lcSNJHEEEDDDEFGFDDGJKGFDEEEb87rdXPLHFDDDCCCDDFEDCCCCCCC","default-mmaudio":"CCCCCCCCBCBDq4gGCO10lIDCBBCCCCCCCCBCCCCBCCCCCCCCCCCCBCCCCCs8sJDCp1oJDCBCCBCCCCCCCCCCCCCCCCCCBCBCCJz4qJDQ240aGDCCBCCBBCCCBBCBCCFCCCBCCP/7lHDCCCECCCCBCBCCCBCCCBBC","tap-mmaudio":"DDCDDDEDDDDDm23LEHrzxIEDDCDDDDDEDCCDDDDDDEEEDEEDDDDDCDDDDDX/4pFFhxzSEDDDDDDDEDEEEEEDDDDDDDDDCDDDDDdy3eGOs6vJFDEDDDDDCDDDDDDDEDGDDDEDEEb44tIEObqkGFDDDDDDDCDDDDCE","default-omni2sound":"ACDDCCCCDDC345UMFe/+SHECCCCCCCCCCCBBBCCBCCCCCCCCBCCCCBBBBE96tNIEm1gJFDCCCCCCCCCCCCCCCCCCCCCCCBCCC052OGDCj7zLFDCCBBCBCCCCCCCCBBBCBBBCCj94PIEDCCCDDDDCBBBBBBBBCBBB","tap-omni2sound":"AAAAAAAAAAAKl42neZ5/1nMHFDCBBAAAAAAAAAAAAAAAAAAAAAAAAAAAABWz5spcnx0fKHEDCBBAAAAAAAAAAAAAAAAAAAAAAGi+3rhYlzuQLIGDCBBAHKNPRUWXZVDBBCCFGPs51iMHFDCBBBAAAAABBABBBBBB","default-controlfoley":"GCCCCCBBEEMt21VJEq25oNHDCCCCBBCCBBBBBBBBBBBBBBBBBBBBBBBBBn480MGX08hKECCCCCBBBBBBBBBBCCCBBBCCCBCBP7/tMGDW3/uLGDCCCBBCCCCCBCCDJOJCBCCCT+3yJECBBBBBBECEHILJDBBCBBBB","tap-controlfoley":"IHHHHHHGJGOjjtfHGbpqcIHFGHHGEFGFFEEEEEEEEFFHHGGGGGGGFFFFFow/xHGapyfIGFGFGHHHGGHJIHHIIKKIGIJHLLIHRxxxMJGUpwoJIFFGHIHGHJJHIHHHIILJKIHHcy2uJIHFFFGHHIGIIHJIHGGIJIHI","counterflow-mmaudio":"JHHHGHJHHHGMosqUJixtpNLIJIIIHGHIIGIJIHGHKMNQJIIIHHHHGHIJPh410rLSvwrZLJIHGHJLMIJMOMOLHJJJIJISKJUKSZszZSffyuOYjMMKMMJILNLJKKKJJKLLLJKKLgq2ztWNix/yQNKKLJJJIHIJJIHI","counterflow-omni2sound":"AAAAABBBAABJn87skcl7whMIFECCBBBBBBBBBBBBBBBBBBBBABBBBBAAABO15wrgXhzjJGEDCBBBBBBBBBBBBBBBBBBBBBBBBFY/5vlcWy6tjOKGECBBEGGGGHIJLLIDBCCDCCb3rLGEDCBBBBBABBBBBBBBBBBB","cafa":"BBCBBBBCCDDD0/oNGEN4oMFCBBBBBBBBCCCBCCCCBBBBBBBBBBBBBBBBBOy/uQHEES8bJEDCCBBBBCBBBBBBBBBBBBBBBCBBBCh+6ZJEEf60QGDEFECBBBBBCCBBBBBBBBCCBLx94TIDCCBBCBCCBBBBBCCBBBBB"}},
+{"id":"train-coyote","old":"Steam train","new":"coyote","source":"Train whistling","target":"coyote howling","picture":"White steam rises from a steam train","event":"whistle","bands":[[0,1.65],[2.65,2.85],[3.3,4.85],[5.5,5.7],[6.2,8]],"listen":"a howl each time the white steam rises.","note":"The default models keep the whistle. TAP-Foley on MMAudio adds a short howl near 2 seconds. On Omni2Sound, its second long howl is quiet.","waves":{"original":"gghhjgfedZeeefedfceefhfhehgegggfdZQQSTZadZZfdbdfcbaaar8eXXcfdgaedk1rlljgfihfggfgffcffddfgddhgggjeSMNRTVXedgdecd/jUWZgfgaheceqytuqijhfggijfehhggghhhiiiiiijiihihh","default-mmaudio":"2vsowp1tpmqrqporonqorwpvuqqrqpsswviNLMTcXZZWUYYWVYXUYWck0xilvebcYflqtrrstvwuoqvuvxssqpnorququwxuvpVLMNchTPOMMKLn3oTQizePRMOOru16/593wyyvtuwuwuwtupqwwutvttstruqq","tap-mmaudio":"baeVTUmpztjqsqihpofjntgmuuvwkmrnbOMJKLMgoRQXNPWLJJHPearkgnaRUOKOUhm15ieifp/55yu33qoggvsouprkkkdlTPIHFFLlbKHfvWTYhMJKeqWKJKclhmoqhszodhpljjeXcbrpYTYskWqzhYttceef","default-omni2sound":"Aj2234899+89889/+++97667677667663lMHHHGGGHHHGGGGGGGGJMOahmkffggcjnz37+////87667677687556777777875rVKHFGGGGGGGHIKZlmljqihkjlmu0z428/89+78998+978864677776777887uB","tap-omni2sound":"RReu/yxmPT22tv3z75vy25w53341vnjeTKJIIJJJIJLLKLLLKMNNMMJGFEEFFEFFEEILLLNMOPPQQRRSRRSSTSSQSTTTTWYXOGDDCCCCCDCCHLONMGDCFgeiVFEOzzojs/41ibx7yurppqooolighhghggijhiij","default-controlfoley":"RWTOLakhkhgjkkjjkmklrkjkgkqnxmjipoqbZSRNMJJHGFFFEEEEDFSr/0ottcVRJITdjoqrllkonmmlmhigbllkpjjikltjplVQNKKKIGGFFEEELSHEEEEDDDEDDMXdpntvnspnpntmopronpmoqnnpoqqmmmsp","tap-controlfoley":"PTQQMOaifYfsdWfiq3/ukkomeqvroqmeYOQMLJJJIGHIIKLJJIIKKGHOSSKOPJJJGFISiZWbbhecccelibaeamnbhdohpeeiYdMGEEFFEDCCCCBCEDBBBBBBBBBBDLWVhsmlenhjjefckmjljbcnlaijlhockuvb","counterflow-mmaudio":"dZZPQUumdcgptpZZezswnldaomorpt21jgmjt6yopmwyls0qnjdfkcvunjQQWQNMRcely145030zwsxzuvtpjrfcppvpysnefiXSYffjfUIRrUQOXdx9ieWPSmfsok0pqwzqprttptqabdptYQOiijntmu/1xyne","counterflow-omni2sound":"CCGZeagijknqpprnqwursuptustsnklgbYcecdfeedfhcbeYVXaWUWSKMJIJHELLKLMMNPQSUWVXYYXYWVVVURRQTTUVVUWXVRKIGGFHKMMLUUUWVTNOZaVbXUYTz2rfYry/xltuoifggjhjkihggggihgjlfffd","cafa":"2zwquvxxrwxu56zvs51ytyvs7y3885+78521nbSNJIHHIHJJJIIISwyzqmfTPKLWnzxx131+21z50/100578x101435zxz58z6yeZaRNONJLVjz7/0kZPNNKJKXv478+3y10y00vwq2vorq0pryqpwvnosupqzqt"}},
+{"id":"tapdance-tabletennis","old":"Tap dance","new":"table tennis","source":"Tap dancing","target":"playing table tennis","picture":"Two feet in black shoes tap dance on a wooden floor","event":"each step","bands":[[0.28,0.37],[0.8,0.89],[0.97,1.06],[1.27,1.36],[1.69,1.78],[2.32,2.41],[2.66,2.75],[2.99,3.08],[3.34,3.43],[3.69,3.78],[4.04,4.13],[4.38,4.47],[4.91,5.0],[5.05,5.14],[5.35,5.44],[5.7,5.79],[6.18,6.27],[6.34,6.43],[6.64,6.73],[6.98,7.07],[7.57,7.66],[7.89,7.98]],"listen":"the hit of a table tennis ball at each step.","note":"The default models keep the shoes. On Omni2Sound, some of the shoes can remain with TAP-Foley.","waves":{"original":"GDCCCwXMIFDDDCCDqUKtXLHFDTNIFEDDD5iSKGEDDDCCDC/aOIGDD0SKGED1XMIFDCnVKGECCjSKGEDCxZOUWSLwTLJHEDCCCCnQJhOHFDCaMKGEDD2SKHFDCCCwUKnQIFEDPOIFDCCnUKGEDDCCCCCsQJGEDTPH","default-mmaudio":"MHGEE/2VNJHFEFDkUOyfUMIGEfUOIFEEElYOJGFDDDCCCDpUKHEDocQJGEEmWMIFEDgUMHFEDtVLHFDEuXNIFEkmXMIGEDCCCkQrdXMJGEfWPIGEDqbQJHFDCBEtWMvXNIGEgXOIFDEtZOKHFECCBBEvXLHFpRKG","tap-mmaudio":"SLIFEecTNJFEDDCgYQ6bSMMGFcUPJGEFEgVNKHFDCCBBBBcOJGEDzhOJFDDfVOJHFEdTNIGEDtVJHEDC4aQMIGaaTNJGEDCCBcTitWONNFeWPKHFDeYRLIFECCGhUL/WNJGGcTNIFDHhVNLGFECBBBDlSKHFyPJF","default-omni2sound":"ACEk5RHEZLDCBCB9UlaHECBBdvOFDCCB7bKECCBBBCBBPuLECBBjaIECBB2NGDCBkyNFDCBBubJDCBBnPFDBBB3RHECCBBBBB1OrTGDCBByRGDCBB/XIDCBBBB2QYdIECBBB0bHECC1dMFDCBBBBBBYgJDCBpMEC","tap-omni2sound":"FHHL2nYPNKLKHKGF03Y8cPIIHgeRJGFHJ7bQJHMGGFGJHdWLHGGE2eOIIEHmZOJGGHvUOKGEEmdNKHFwoRJHIGfgSPKLJHHGGG1s7gQJGjjgYNKHJyeQNJNHFGG24a/XMJFxfYdlXOpuURLLMFFFGGHudOPKkVLI","default-controlfoley":"DCCCC3/XMJFEEEDgZPtpYYUHEifSJEDDD3saOIFDCDCCCCviTLFDkjUWJEDyhSJFDDkjTKFDDpZPIEDtpZYQHEgucPHFDCCCCtgpraXiVJfaRJFDCpmUMGFEDCCwff2mYNGEjeQIECCqkQKFDDCCCBB4lTJEsmUL","tap-controlfoley":"FEDDDwjQKKHGFGFcZSrglVPKKneWNJGFEyhQLIHEEEDDDD9nYRLJppYVLHGzeQLIFEnhTMIGE7kUQJLqoZdUNKjmdQKGEDDDDylpvakibQmaVNKHFpdTLHGFEEF/jdspfSMKlaSMIFGobRMIFEDDDDDubQKK8zhT","counterflow-mmaudio":"UNJHEsmaaOJHFED1XT0YSMOIHohWPLJHFxfVXVMHFDCBBBnQKHED/lPLGFExdUPLIGvYSOLIGrSMJGFE2VQLIHtjXWSLHEECCxYmmUPOPHwbVOKHGveYTNJGEDH8ZT4UOMIGzfZQMIH3ZTPKHFDCCBC4UOJGwNJF","counterflow-omni2sound":"FHGJtaNIIHGFHIGF36XrYLGIFkZMHFGHIwQLIFNGGFGKIWSIGHGFsWJGIDIdRJHFFGgLIGEDFfZMLGFrgNIHKHYNIHHHHFFGFFxrsYLGFVbPPJHFJpQIHGJFEFF0/awSIJHkVTVYNJkbKLGHLEEEGFIkTILIIXKJ","cafa":"OLIFEE/TLLKHFEEEEGF3UNJHFEylNKIGHItfQSQLIFEDCCDlqURMLI3TMKJHziPNKHGpuRPMJH3jTRNJHyUPMKHGzaNJIHFEDDE05i2dWTNO0XONNKHwQKIGFFDEu/qteUTPKLeSOJIFqYMKHFEDDDCCDvYPMRhT"}},
+{"id":"carwindow-horn","old":"Car window","new":"car horn","source":"Car window moving","target":"car horn honking","picture":"A car window moves down and up","event":"moving","bands":[[1.1,3.18],[3.55,6.3],[6.6,8]],"listen":"a car horn while the window moves.","note":"The default MMAudio and Omni2Sound keep the motor of the window. The default ControlFoley already gives a horn. TAP-Foley on MMAudio starts about half a second late. On Omni2Sound, it gives one long call and then only short ones.","waves":{"original":"kZfljcYPNJNNFFFFDDFDDLs/rZSWeXUUWWWWXYWUVWWVWUTQPWZbbgjmgccYrxXOHEDDHEFpxaSUTSSPRSQRSTQSQSQURSPQQPPSTRRTSPOPQRQPQPPQPQTTWbchMgLHEDDDci+lWUdfZVVWXSVRVSUTTUUUUUSU","default-mmaudio":"LIHGFHNGIGFFGIHFEDDDSSYTVTVUVUWXYWXbaabYabacaaabbcbbddZch82ylePOGGINftkkfbedgccddbcaYaaYZZZZaYaaaaZYXZZZZaYZZZbaZagij/3rbQRJNKLJJJSSbpigcdbcddeebdbcdcbcbdbacZZZ","tap-mmaudio":"JGHHGGIGGHGGHIHGHHHGIIJHHHJIJJJKq234655144533336387575468/yfWLHFEDDGd35535334344120514057z238564985x58977352322z0zxt132udTMJGFEDDDf4798966599636655966532301z2vx","default-omni2sound":"AKWUVVVVXVWVWWXWVUUTUj7ulighhfefdddddddcdeeefdcbbaZYZaZNGc7pqecVSOJNMp4xvmfaZZabbbbbaaaabbababcbaacdcZYYYZaYYZaaZcbUJIX/21weTSUXTSRPQPSxqkghgeffdcddcdcbcbccdccd","tap-omni2sound":"AAAAAABBBBBBCCCCd97768656/999436753305335023utttosxusiOGEDCDCCeqNEnmfzyaIFDDDCCCCBBBBBBBBBBBBBBBBBCCCCBCCCCCCCCCCBBBm/gKDCCE5yPDBBB1wk94cHCCBBBBBBBABAAAAAAAAAAA","default-controlfoley":"FFEFFHJFHQEFFFFEEEEG158773434423445534245698644553231325wseWRMJHGGRg7/785555644463442363413534754425244544345324232350qZQLKIMHJIGGT13454575777762534432236444687","tap-controlfoley":"GFEFFFJFGNFFFGGFFFFF027594656/+65632250552+975766431y1zyzukaUOJHFFEI0040074341412z12wy00zxyxy0zz0zyzxz02200023z1000uoaVOKHGFGFHHFGe1000011464254341120021321z3zz","counterflow-mmaudio":"HGGHGOHGGSFGGGGFFFGQxr38979798777778977988+888988888797888781laZVSVr898+689879888789987888897888+99998+9++898779687999+xibkqstpv+/76777787878778978999895pu0xtpp","counterflow-omni2sound":"BBBBBBBdbgz4rsyks7zpx811y8/+6vwz4582u554+67910x0sy2yvqmgejgaPLdeYSXaXVZggldVfjggVUWYZUUTVWYaXafhimhkkodhhljnvtvrsnnq21ojqpeXy2uiYuw2ihvxnXPQRVTUVUQPROMNOPQQOOOP","cafa":"Zu94wWRNc7xXRN27gVT73sYPNJGFs798+76878qXQPMJz5qW0778756zau9oZQNLIGGGGGGGGGGGGFFFEEEEEEDEEEDDDx9878876/4mXQMLHGFH5+8776575qSNKIHHFFFFEFFEEEEEEEEEDDDEEDDDDEEEFFEE"}},
+{"id":"chipmunk-rope","old":"Chipmunk","new":"jump rope","source":"Chipmunk chirping","target":"rope skipping","picture":"A chipmunk sits on a stone and jerks its body at each chirp","event":"each chirp","bands":[[0.09,0.18],[0.58,0.67],[1.04,1.13],[1.47,1.56],[1.93,2.02],[2.38,2.47],[2.97,3.06],[3.46,3.55],[3.93,4.02],[4.37,4.46],[4.86,4.95],[5.32,5.41],[5.77,5.86],[6.38,6.47],[6.8,6.89],[7.32,7.41],[7.79,7.88]],"listen":"the hit of a jump rope each time the chipmunk jerks its body.","note":"The chirp is clearest in the default MMAudio and Omni2Sound. After 5 seconds, some hits of TAP-Foley on MMAudio do not match a chirp.","waves":{"original":"a22ZYZYWWXY5ecXYXXTU8jVUXXUTR6YTSSROTT4fSTRRSSU4iURTSTRQRRU/WTRRSSQQU5STSUTRRQ0ZRROQPPPzZTPRQPRSSySRQPRQSTvSPQQQQRRuYPPOUSSQRQPwbTPRQSQTySQQPQQPQT1WQSRQRRS8nURS","default-mmaudio":"WXlvaVcVUWTY1dXVUVUUTz7dWUUVWV0naUTWWWX0naYXVXXVi4dVSWUWVWUW/fXXVYVUVi7iYWWVYWX7oaYWVXWW2tbXUVYZXVzkYVXWWYYumYWVTXZXzncWUTWVZWZX4rcXXUZWW2fXXVYVWYWtkZXVXVXWtygd","tap-mmaudio":"MMPOLJZSOOLOagXURPONSWbVZUQNNNRcZSRQPOWZuwnfZWWTdbvlbZVURRScfifZVTSQOUhuibYWSQQUVhcWTRPOXXfaUSQOOQSPMW/xjeZYXRPNNOOVXtibXTRQXTSUUSrykccXYVQPNRrlYXWXhcXUSQPQSRPP","default-omni2sound":"AINLLMMMK5ZLLLLNMLQ6LKNMMMLd4MLKMMLLL+MLMMMLMK/LMLLLLLLLLo0KLKLKLKLY7LLLLLKKJ7NLLMKMK4YKNMLMNLLd6LMMMKLKvrMLKKMLLL9MKMLLMMLKJX7MLKLLLMtvLMLMLMMMpsKLLMJJLK2jMLMM","tap-omni2sound":"JsVUWQPNQPzZSXXRRQQ3dQVWRXTSrYPXRNQRLwgTYVWdTOwaQYZTfYRNPLfTQNQNMJKJpRTNMOLORJpZRPMOOLlONRQPPMNNvUQVTSOJKwRSWTRNROVuTXZWROPPUO/VPPRKQNM7VQLNOXSQX4VOQORXSMVxUQMQ","default-controlfoley":"NP6YQXRPNPN6gWSQNOML9bVPOOPMMykUTSOPNNrkdTRPOON4iUQNNPNNMML4bQONMNMLN3dTQPNNNM7pURQNLOOweRRONNNOf1XPNPRPNPveQMQNNO/pUOOOMLNMOMP+YUTTVQU7hRRRNMONN2oZXVRPONPxdQQO","tap-controlfoley":"OTrbZaSRNMJlbVUSQLKJricadVQMMhcWYRRMIJlhcgZYVVVjhWZUTPMKIHInbVWRPMJHHlgadXYWTSgiZYVTSTQYZUWRMMNJZgYUTSVVURheYWUUPMbqXTVTSLMJIGHfWz/vjfikfWZUWUYeWcpwvhdcXUSipdhc","counterflow-mmaudio":"TRcfXXYSQRQehfYWSUUQYhhcZVUSUTggYVXWUTcikfcbWUYVeiphZZVTSSQeohdcWVTRThokdbVURSemkfZWTTRUghidXUVRRdhfZZmbXWWekdaWUTYrinkcYUXXZUVah2/5qlkfjgfYWYoukijhx2ssmgdceebY","counterflow-omni2sound":"MyOQOMLKRN1TRQNNQXaxjLMQOPOPwgNNNKNTOvoOPNQOQMqiLOLKNKKJNslNLMNMLLMK0PLLLNLOSI0OMKLOVTzTPQTLTNLL4VNKLNMIK1PMLMMKQLJwNLNLLJMKTP/UNNUNQSP9TPJKNSLNW5RLPMRPQMM8TPMQ","cafa":"ojeZWVTRQOO0inrhbXTSSzdkncYVTqrhtoaYUTpihpjaXTT3kfoiaWTRPNQ6kjsicXTRQwhkmeYXTStkhoiaWTR2jljbWUSPOykjtpcYVTkxhkibYWSlpjteZXTSRSRwkgmjbYVS/gijcVUSPO3jfniYWVRR3ikm"}},
+{"id":"cat-cow","old":"Cat","new":"cow","source":"Cat hissing","target":"cattle mooing","picture":"A cat in a dark room opens its mouth and hisses","event":"hiss","bands":[[1.85,2.78],[7.55,8]],"listen":"a cow each time the cat opens its mouth.","note":"The video is dark. The default MMAudio mixes the hiss with a cow. The default Omni2Sound gives almost no cow. The default ControlFoley already gives a cow. TAP-Foley also adds a moo near 6 seconds. It is loud on ControlFoley and quiet on the other two generators.","waves":{"original":"EFFGJHEESUHEKVLEFFGFFFEEEEEEEFEEEFFFGMNORUYMLQQbTshjbfiJEEEGFEEEEEEEFLFFFFFFFFFGJFKHEEEEFFEEFFFFFELdEEEGIKJFFGIFEGFEFEFEFFFjYHEEEEEKFEEEFFEGFEFFFHEFEEGQYepy4vo/","default-mmaudio":"DDDDDDEDDEDDDEDDDDDCDDDDDDDFINWcfhsu4463w46/468431314vriOGDDDDEEDDDDDDDDDDDDDDEDDDDDDDDDDDDDCDDDDDDDCDDDDDDDDDDDDDEDDDDDDDDDEDFDDDDEEDEDDDDDDDDDEKLWo441699zxxso","tap-mmaudio":"CCCCCDGCDDCCCDCCCCCCCCCDDEFFGJXhkpvv00ztrvuuqqrrsy43//7ePGEEDCCCCCCCCCCCCCCCCCCCCCCCCDCCCCCDDCDCCDDCBCCDDCCDEEFFFFGHJKKKLKLLLLLLMMNMMKLGDCDDDDEDCJRjqpqtxuurrvuy","default-omni2sound":"AFHHGHHHGHHHHGIJHHGGGGGGGGGGGGIOPRVWYqloz272/841y3syvvoZNIGFGFGGGGHGGGGGHHGGHIHHHHGHGHGGGGGGGFGFGGHHGFGGGJJGFFGGGHHGGHGGGHGFFGFGGFHHGHGGGGGHHGGGGFGLOUVYcfjopqqp","tap-omni2sound":"JWHIHEEGJIJKLKJGNbcaUSRRSYgmqmvyyx14077/96893068z054wkIIJJIJJKKKKKJJJJJJJJJJKKJJJJJJHIJJIIIJKJJJKJJJJJJJJKJJJJJKLKLPTVTWUUVUVOKHIKLLLLLMHEHHGOMMMMNOSXchjmrrnqqq","default-controlfoley":"EEFEEEHEHGEEDDDDCCCCDDDDFGILNOPVTVfksu3698952+70vv53v304ukTNGEDCCCDCEIMOKKMNOQQUUSWWUSRPPHGEDDEDDEEDDDEEFFFFGGGHIJMLLMMNMNMLMMNLLMNONLMHEEEEFHJNRVXm2859/47zyx05","tap-controlfoley":"KKIGFFJEFFDDDDDCCCCBCCCCFHIIIJLNPQUagsxwz4504+/2xv52r278rhOMHGGEDDDFGJLLHHIIHIKMLLLMLNLJNKJKKKKJIKKJJJOLWPJILNPQVelhouurolrqqqqpqrtnUNLJFEIKGIUYZcdlv1xzyuwxuwx1","counterflow-mmaudio":"GGEFEGJFEFEFEGFEEEEEEEFEFFGGHOZpsuxz23102/8935764++29yaFEFEEEFGGEEEEEGHIJJIJKLOQQONJIKJLIJIHGGHHGHIIIKNNPTXXZccgkpwleknrlhnnmlmlrpsqqqprlmcJWgfnnrty1tw3845012xs","counterflow-omni2sound":"FNDHHFFFKIIKONKJPVVTNOORVckopkv120480+8/+497qjffbhqqjZKHHGEFGHIHHHHGEFFHHGFHJHGGEEGFGEFGEDDFIIHHHHGHGHHGFHGIJNWhneep36z410216nNIDJNMNNNPJGDFFKGILHHGIJRTUVYZWZab","cafa":"PNNLLKMKGFHLOMKIGEDFFEFFFFGGJLMPTVSTUXbcbedbfkrw179/+93nQIHILIJLOKEEEDFGILKKJKJJJJKKLJHIJKGEGIGFEDDEDEEDEEDEEDDEEEDFIIKJKKLLLJIIIHEFFHIHJKLMMNSTXZZaYdgltz234522"}},
+{"id":"didgeridoo-helicopter","old":"Didgeridoo","new":"helicopter","source":"Playing didgeridoo","target":"helicopter","picture":"A person sits under trees and plays a long didgeridoo","event":"","bands":[],"listen":"a helicopter, and no didgeridoo.","note":"The didgeridoo plays all the time, so listen only for the kind of sound, not for the timing. The default models keep the didgeridoo. With TAP-Foley, the helicopter is less clear on Omni2Sound than on the other two generators.","waves":{"original":"Ruzhyl4g5Yvvhuw1X4g1psk5spzy0opc1vwsnyppf8d3r2xkni6jzor0irl8e7mzzprh7d1e5thuxzU4h0pul5tutc+uum6Y2eywlqd/kvvt0fnj6Y4gywnmp6W1l0tnsy0X6f4woquxxra7ttrxyu0rxm0h/yxt","default-mmaudio":"/qlcgiytrnegZcetlkoblbehlvpnbkdbjh1tnfhekzvumZoZdio2psinZbgh6uqifhYZfo7pgkbgfx0tiqiehyysndtdegzxqlcmXagky3wdkccejxzwgcrbcfpusfrZeky5vogpeXefrtuqbdafsuyvkZbktzsf","tap-mmaudio":"xx15z38zzzs3v42vuw2xw032xrvz52323wyy960y0229x53v708zuyyyxxuy0t3ywxvwww17txwv0wyy5374rvwtu032wxx2xy00uz1yxyzy105xt0zvv475zzxy2y493222yu8071/9773268121z54798823xr","default-omni2sound":"hdlZjl31YTlfZWgp2aJkebjgwlOfolUafxwYbpeVffykWnkdahj4nVkoYacT2taalhWch5nVmgdUUc1dYljeZYt0bfnkbdkp5cXplXaci8cZjhaXgv4cSrhabgp4ZQnpaYfk2hNljbamwwgatbegg/kLhjidkcIB","tap-omni2sound":"n6634xw2338/601055382605vxz3228/64z4z544637+vw36038wy0xz02wzyw014w45oww3y016zz0zvs216tuy310wxt1206z152gw1ysz7z519zut4466557x60241327635001yzx6y13440wz0zzzy3xy0y","default-controlfoley":"nRze0fukduh0fyi1gvoZvk2exdnmUVZyhruisq1e9xmihdrburghStatgppowo0buc0h4u31ckWzntypnplcod4stapckui8c2peXmvb1ouaoZbqa/y0hkenrgyezgmkyme8jpppifhc5qvremnluipnmlrswkbW","tap-controlfoley":"hu1093964t09+836141stv12zutpqoqxyv4yvx771yyyturryz1zz0wxw300z0tpt8555x6/33rxuszuyurtttv02042z163///5w074/8407zx5wy2z3yvrury5xuwvystvyuwtx0yzxzxzvxxusquvusqvrroq","counterflow-mmaudio":"wzwvutzprolpntppossrstw10strrqruz26215738893lOvx0053vvy0ywvz0wuyxsutwy00svvwvuwvyxyvtuwvzz7989/7762zuy889645950zx112653wtqrrrqvz1355147489+9777965256685zz200wsq","counterflow-omni2sound":"K4724wx3217+314z431703w3u1z3215921y2x344305/vx26xy5xyzswxysxvpxw0syyqtwzt0x0yzx0rqww3orsxwyvurz101v12zkwtuqu600x7xrr3223113u6012xyv3zy202xttr3vy220tvwxwzyz2vyyy","cafa":"557s1z/0s12w626522x10yw02z43105y421054x1wy206w302ywtwxwzvtzx6x124yv1y8w5125419yyw3vzy120z5yx00z10z4327ux36w6yvw5+3zwz14us0uzx1xvwtvwyzy02z0vwzw11tvttyuup0uyw2y0"}}]}}
   </script>
   <script src="../../assets/js/theme.js" defer></script>
+  <script src="../../assets/js/listen.js" defer></script>
   <script src="../../assets/js/demo.js" defer></script>
+  <script src="../../assets/js/projection.js" defer></script>
 </body>
 </html>
