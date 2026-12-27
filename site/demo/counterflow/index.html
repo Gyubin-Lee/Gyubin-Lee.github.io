@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CounterFlow demo — Gyubin Lee</title>
+  <meta name="description" content="CounterFlow: A Two-Phase Inference-Time Sampling for Counterfactual Video Foley Generation. Audio-video examples, method overview, and abstract.">
+  <meta name="color-scheme" content="dark light">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CounterFlow: A Two-Phase Inference-Time Sampling for Counterfactual Video Foley Generation">
+  <meta property="og:description" content="Audio-video examples, method overview, and abstract.">
+
+  <link rel="icon" type="image/svg+xml" href="../../assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="../../assets/css/demo.css">
+  <script>
+    (function () {
+      var r = document.documentElement;
+      try {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') {
+          r.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="page-shell">
+    <header class="demo-header">
+      <div class="demo-bar">
+        <a class="home" href="../../">← Gyubin Lee</a>
+        <nav aria-label="On this page">
+          <a href="#abstract">Abstract</a>
+          <a href="#method">Method</a>
+          <a href="#examples">Examples</a>
+        </nav>
+        <button class="theme-toggle" type="button" aria-label="Switch color mode" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <g class="sun">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>
+            </g>
+            <path class="moon" d="M21 14A10 10 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>
+          </svg>
+        </button>
+      </div>
+      <h1>CounterFlow: A Two-Phase Inference-Time Sampling for Counterfactual Video Foley Generation</h1>
+      <p class="demo-authors"><strong>Gyubin Lee</strong>, Junwon Lee and Juhan Nam</p>
+      <p class="demo-venue">CVPR 2026 Workshop on Sight and Sound <span class="presentation">Oral</span></p>
+      <ul class="pub-links" aria-label="Links for CounterFlow">
+        <li><a href="#examples">examples</a></li>
+        <li><a href="https://arxiv.org/abs/2605.18916" target="_blank" rel="noopener" aria-label="paper — CounterFlow">paper</a></li>
+        <li><a href="https://github.com/Gyubin-Lee/CounterFlow" target="_blank" rel="noopener" aria-label="code — CounterFlow">code</a></li>
+      </ul>
+    </header>
+
+    <main id="main-content">
+      <section id="abstract" aria-labelledby="abstract-heading">
+        <h2 id="abstract-heading">Abstract</h2>
+        <p class="prose">We investigate counterfactual Video Foley generation, which requires generating audio temporally anchored to a silent video while adopting a sound source identity that contradicts the visual evidence. Existing Video&amp;Text-to-Audio (VT2A) models struggle with this, often remaining anchored to the visually implied sound source when video and text contents disagree. We present CounterFlow, an inference-time two-phase sampling scheme for pretrained flow-matching VT2A models. Phase 1 builds a video-derived temporal structure while suppressing the visually implied source; Phase 2 drops video conditioning to focus entirely on shaping audio timbre toward the target prompt. CounterFlow substantially improves counterfactual Video Foley generation compared to naive negative prompting and state-of-the-art baselines. To evaluate replacement quality, we propose a metric leveraging a text-audio co-embedding space to measure both target-prompt evidence and residual visually implied source leakage.</p>
+      </section>
+
+      <section id="method" aria-labelledby="method-heading">
+        <h2 id="method-heading">Method</h2>
+        <figure class="method-figure">
+          <a href="method.webp" target="_blank" rel="noopener" aria-label="Open the method figure in a new tab">
+            <img src="method.webp" width="2400" height="805" loading="lazy" alt="The sampling process has two phases. Phase 1 uses the video, the target text, and the source text to shape the temporal structure. Phase 2 uses only the target text and the source text to refine the sound identity. The figure starts from an initial latent and ends with the output audio.">
+          </a>
+          <figcaption>CounterFlow steers the sampling trajectory of a pretrained VT2A backbone at inference time without additional training. Phase 1 establishes a video-aligned temporal structure through decomposed guidance, while Phase 2 removes video conditioning and employs negative text prompting to refine the counterfactual sound identity within the established structure.</figcaption>
+        </figure>
+      </section>
+
+      <section id="examples" aria-labelledby="examples-heading">
+        <h2 id="examples-heading">Examples</h2>
+        <noscript><p>Turn on JavaScript to play the examples.</p></noscript>
+        <div id="examples-ui" hidden>
+          <div class="examples-bar">
+            <p class="section-note">All clips of one example use the same silent video and the same target prompt. Use headphones. Playing one clip pauses the others.</p>
+            <label class="loop-switch"><input id="loop" type="checkbox"> Loop playback</label>
+          </div>
+          <div id="example-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="demo-footer">
+      <a href="../../#publications">← All publications</a>
+      <a href="../tap-foley/">TAP-Foley demo →</a>
+    </footer>
+  </div>
+
+  <script id="demo-data" type="application/json">
+{
+  "methods": [
+    {"id": "counterflow", "name": "CounterFlow", "ours": true},
+    {"id": "cafa", "name": "CAFA"},
+    {"id": "rewas", "name": "ReWaS"},
+    {"id": "mmaudio-negative", "name": "MMAudio", "detail": "Negative source prompt"}
+  ],
+  "groups": [
+    {
+      "name": "Foley",
+      "examples": [
+        {"id": "cat-2", "source": "cat meowing", "target": "horse neighing"},
+        {"id": "dog-3", "source": "dog barking", "target": "bear growling"},
+        {"id": "gunshot-2", "source": "gunshot sound", "target": "cannon firing"},
+        {"id": "hammer-5", "source": "hammer hitting", "target": "glass shattering"}
+      ]
+    },
+    {
+      "name": "Music",
+      "examples": [
+        {"id": "acoustic-guitar-2", "source": "acoustic guitar playing", "target": "flute playing"},
+        {"id": "drum-1", "source": "drum beating", "target": "piano playing"}
+      ]
+    }
+  ]
+}
+  </script>
+  <script src="../../assets/js/theme.js" defer></script>
+  <script src="../../assets/js/demo.js" defer></script>
+</body>
+</html>

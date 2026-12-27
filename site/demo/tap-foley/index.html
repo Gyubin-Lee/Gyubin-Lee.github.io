@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAP-Foley demo — Gyubin Lee</title>
+  <meta name="description" content="TAP-Foley: Inference-Time Target-Anchored Projection for Counterfactual Video Foley Generation. Audio-video examples, method overview, and abstract.">
+  <meta name="color-scheme" content="dark light">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TAP-Foley: Inference-Time Target-Anchored Projection for Counterfactual Video Foley Generation">
+  <meta property="og:description" content="Audio-video examples, method overview, and abstract.">
+
+  <link rel="icon" type="image/svg+xml" href="../../assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="../../assets/css/demo.css">
+  <script>
+    (function () {
+      var r = document.documentElement;
+      try {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') {
+          r.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="page-shell">
+    <header class="demo-header">
+      <div class="demo-bar">
+        <a class="home" href="../../">← Gyubin Lee</a>
+        <nav aria-label="On this page">
+          <a href="#abstract">Abstract</a>
+          <a href="#method">Method</a>
+          <a href="#examples">Examples</a>
+        </nav>
+        <button class="theme-toggle" type="button" aria-label="Switch color mode" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <g class="sun">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>
+            </g>
+            <path class="moon" d="M21 14A10 10 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/>
+          </svg>
+        </button>
+      </div>
+      <h1>TAP-Foley: Inference-Time Target-Anchored Projection for Counterfactual Video Foley Generation</h1>
+      <p class="demo-authors"><strong>Gyubin Lee</strong>, Junwon Lee, Dabin Kim and Juhan Nam</p>
+      <p class="demo-venue">International Conference on Learning Representations (ICLR), 2027</p>
+      <p class="demo-lead">Change the sound identity. Preserve the timing.</p>
+      <ul class="pub-links" aria-label="Links for TAP-Foley">
+        <li><a href="#examples">examples</a></li>
+      </ul>
+    </header>
+
+    <main id="main-content">
+      <section id="abstract" aria-labelledby="abstract-heading">
+        <h2 id="abstract-heading">Abstract</h2>
+        <p class="prose">Counterfactual Video Foley Generation replaces the source sound identity that a silent video implies with the target sound identity that a text prompt describes, while preserving the timing of visible events. Video-text-to-audio (VT2A) models struggle with this task because video conditioning carries not only the timing but also the source identity, which conflicts with the target prompt. Existing training-based methods suppress the source identity by adding a visual adapter or by training on video–text conflicts, yet it remains partially audible. Inference-time guidance methods suppress it more fully, by negative source prompting with a fixed weight or by dropping video conditioning at an intermediate step, yet both degrade temporal alignment. We propose TAP-Foley, an inference-time guidance method that adaptively suppresses the source identity while retaining video conditioning throughout generation. At each step, it measures how strongly the video steers the prediction toward the source identity beyond what the target prompt alone would produce. It removes this excess along a single source–target axis with a scaled closed-form projection onto a target-anchored constraint, so the conflict between the two modalities is mitigated without dropping either. To reliably evaluate sound identity replacement and temporal alignment, we introduce VGGSound-Counterfactual, a benchmark for Counterfactual Video Foley Generation. Comprehensive experiments show that TAP-Foley achieves a more favorable trade-off between sound identity replacement and temporal alignment than the evaluated configurations of prior methods.</p>
+      </section>
+
+      <section id="method" aria-labelledby="method-heading">
+        <h2 id="method-heading">Method</h2>
+        <figure class="method-figure">
+          <a href="method.webp" target="_blank" rel="noopener" aria-label="Open the method figure in a new tab">
+            <img src="method.webp" width="2400" height="1183" loading="lazy" alt="TAP-Foley takes a silent video and conflicting source and target prompts. At each sampling step, a frozen VT2A backbone supplies guided velocities. Target-Anchored Projection removes excess source-directed steering while retaining video conditioning, then the native solver updates the audio latent.">
+          </a>
+          <figcaption>At each sampling step, TAP-Foley removes excess source-directed steering along the source–target axis, while retaining video conditioning.</figcaption>
+        </figure>
+      </section>
+
+      <section id="examples" aria-labelledby="examples-heading" class="two-rows">
+        <h2 id="examples-heading">Examples</h2>
+        <noscript><p>Turn on JavaScript to play the examples.</p></noscript>
+        <div id="examples-ui" hidden>
+          <div class="examples-bar">
+            <p class="section-note">Curated examples from our user study. All clips of one example use the same video and the same target prompt. Default CFG uses the video and the target prompt. Use headphones. Playing one clip pauses the others.</p>
+            <label class="loop-switch"><input id="loop" type="checkbox"> Loop playback</label>
+          </div>
+          <div id="example-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="demo-footer">
+      <a href="../../#publications">← All publications</a>
+      <a href="../counterflow/">CounterFlow demo →</a>
+    </footer>
+  </div>
+
+  <script id="demo-data" type="application/json">
+{
+  "methods": [
+    {"id": "input", "name": "Input video", "detail": "Silent", "silent": true},
+    {"id": "tap-mmaudio", "name": "TAP-Foley", "detail": "MMAudio", "ours": true},
+    {"id": "tap-omni2sound", "name": "TAP-Foley", "detail": "Omni2Sound", "ours": true},
+    {"id": "counterflow-mmaudio", "name": "CounterFlow", "detail": "MMAudio · Inference-time"},
+    {"id": "counterflow-omni2sound", "name": "CounterFlow", "detail": "Omni2Sound · Inference-time"},
+    {"id": "cafa", "name": "CAFA", "detail": "Training-based"},
+    {"id": "controlfoley", "name": "ControlFoley", "detail": "Training-based"},
+    {"id": "direct-mmaudio", "name": "Default CFG", "detail": "MMAudio"},
+    {"id": "direct-omni2sound", "name": "Default CFG", "detail": "Omni2Sound"}
+  ],
+  "groups": [
+    {
+      "examples": [
+        {"id": "15", "source": "cat hissing", "target": "sheep bleating"},
+        {"id": "13", "source": "playing didgeridoo", "target": "playing synthesizer"},
+        {"id": "07", "source": "opening or closing car electric windows", "target": "baby crying"},
+        {"id": "06", "source": "train whistling", "target": "elephant trumpeting"},
+        {"id": "09", "source": "tap dancing", "target": "playing table tennis"},
+        {"id": "14", "source": "air horn", "target": "dog barking"},
+        {"id": "01", "source": "chipmunk chirping", "target": "rope skipping"}
+      ]
+    }
+  ]
+}
+  </script>
+  <script src="../../assets/js/theme.js" defer></script>
+  <script src="../../assets/js/demo.js" defer></script>
+</body>
+</html>
